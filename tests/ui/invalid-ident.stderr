@@ -1,17 +1,14 @@
 error: expected identifier, found `0f`
- --> tests/ui/invalid-ident.rs:3:1
+ --> tests/ui/invalid-ident.rs:4:8
   |
-3 | / paste! {
-4 | |     fn [<0 f>]() {}
-5 | | }
-  | |_^ expected identifier
+4 |     fn [<0 f>]() {}
+  |        ^^^^^^^ expected identifier
   |
 help: identifiers cannot start with a number
- --> tests/ui/invalid-ident.rs:3:1
+ --> tests/ui/invalid-ident.rs:4:8
   |
-3 | paste! {
-  | ^
-  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+4 |     fn [<0 f>]() {}
+  |        ^
 
 error: `"f\""` is not a valid identifier
  --> tests/ui/invalid-ident.rs:8:8

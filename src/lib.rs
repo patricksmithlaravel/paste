@@ -421,7 +421,7 @@ fn pasted_to_tokens(mut pasted: String, span: Span) -> Result<TokenStream> {
     let mut tokens = TokenStream::new();
 
     if pasted.starts_with(|ch: char| ch.is_ascii_digit()) {
-        let literal = match parse_literal(&pasted) {
+        let mut literal = match parse_literal(&pasted) {
             Some(literal) => TokenTree::Literal(literal),
             None => {
                 return Err(Error::new(
@@ -430,6 +430,7 @@ fn pasted_to_tokens(mut pasted: String, span: Span) -> Result<TokenStream> {
                 ));
             }
         };
+        literal.set_span(span);
         tokens.extend(iter::once(literal));
         return Ok(tokens);
     }
