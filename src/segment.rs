@@ -138,7 +138,17 @@ pub(crate) fn parse(tokens: &mut Peekable<token_stream::IntoIter>) -> Result<Vec
     Ok(segments)
 }
 
-pub(crate) fn paste(segments: &[Segment]) -> Result<String> {
+// What kind of token the segments are being pasted into.
+#[derive(Copy, Clone, PartialEq)]
+pub(crate) enum Content {
+    // Identifier, lifetime, or number.
+    Ident,
+    // Text in between the quotes of a string literal. Segments may contain
+    // escape sequences.
+    StringLiteral,
+}
+
+pub(crate) fn paste(segments: &[Segment], content: Content) -> Result<String> {
     let mut evaluated = Vec::new();
     let mut is_lifetime = false;
 
@@ -179,47 +189,13 @@ pub(crate) fn paste(segments: &[Segment]) -> Result<String> {
                         return Err(Error::new2(colon.span, ident.span(), "unexpected modifier"))
                     }
                 };
-                match ident.to_string().as_str() {
-                    "lower" => {
-                        evaluated.push(last.to_lowercase());
-                    }
-                    "upper" => {
-                        evaluated.push(last.to_uppercase());
-                    }
-                    "snake" => {
-                        let mut acc = String::new();
-                        let mut prev = '_';
-                        for ch in last.chars() {
-                            if ch.is_uppercase() && prev != '_' {
-                                acc.push('_');
-                            }
-                            acc.push(ch);
-                            prev = ch;
-                        }
-                        evaluated.push(acc.to_lowercase());
-                    }
-                    "camel" => {
-                        let mut acc = String::new();
-                        let mut prev = '_';
-                        for ch in last.chars() {
-                            if ch != '_' {
-                                if prev == '_' {
-                                    for chu in ch.to_uppercase() {
-                                        acc.push(chu);
-                                    }
-                                } else if prev.is_uppercase() {
-                                    for chl in ch.to_lowercase() {
-                                        acc.push(chl);
-                                    }
-                                } else {
-                                    acc.push(ch);
-                                }
-                            }
-                            prev = ch;
-                        }
-                        evaluated.push(acc);
-                    }
-                    _ => {
+                let modified = match content {
+                    Content::Ident => modify(&last, ident),
+                    Content::StringLiteral => modify_escaped(&last, ident),
+                };
+                match modified {
+                    Some(modified) => evaluated.push(modified),
+                    None => {
                         return Err(Error::new2(
                             colon.span,
                             ident.span(),
@@ -231,9 +207,78 @@ pub(crate) fn paste(segments: &[Segment]) -> Result<String> {
         }
     }
 
-    let mut pasted = evaluated.into_iter().collect::<String>();
+    let mut pasted = String::new();
     if is_lifetime {
-        pasted.insert(0, '\'');
+        pasted.push('\'');
+    }
+    for segment in evaluated {
+        if content == Content::StringLiteral && segment.starts_with(escape::is_skipped) {
+            // Do not let a line continuation at the end of the previous segment
+            // swallow the leading whitespace of this one.
+            let len = escape::trim_trailing_continuation(&pasted).len();
+            pasted.truncate(len);
+        }
+        pasted.push_str(&segment);
     }
     Ok(pasted)
+}
+
+// Applies the modifier to the value of a string whose source text is given,
+// not to the letters in its escape sequences.
+fn modify_escaped(source: &str, modifier: &Ident) -> Option<String> {
+    let modified_source = modify(source, modifier)?;
+    let value = match escape::unescape(source) {
+        Some(value) => value,
+        // Malformed escape, which rustc already reports.
+        None => return Some(modified_source),
+    };
+    let modified_value = modify(&value, modifier)?;
+    if escape::unescape(&modified_source).as_ref() == Some(&modified_value) {
+        // Keep the way in which the original literal was written.
+        Some(modified_source)
+    } else {
+        Some(modified_value.escape_debug().to_string())
+    }
+}
+
+// Returns None if there is no such modifier.
+fn modify(segment: &str, modifier: &Ident) -> Option<String> {
+    match modifier.to_string().as_str() {
+        "lower" => Some(segment.to_lowercase()),
+        "upper" => Some(segment.to_uppercase()),
+        "snake" => {
+            let mut acc = String::new();
+            let mut prev = '_';
+            for ch in segment.chars() {
+                if ch.is_uppercase() && prev != '_' {
+                    acc.push('_');
+                }
+                acc.push(ch);
+                prev = ch;
+            }
+            Some(acc.to_lowercase())
+        }
+        "camel" => {
+            let mut acc = String::new();
+            let mut prev = '_';
+            for ch in segment.chars() {
+                if ch != '_' {
+                    if prev == '_' {
+                        for chu in ch.to_uppercase() {
+                            acc.push(chu);
+                        }
+                    } else if prev.is_uppercase() {
+                        for chl in ch.to_lowercase() {
+                            acc.push(chl);
+                        }
+                    } else {
+                        acc.push(ch);
+                    }
+                }
+                prev = ch;
+            }
+            Some(acc)
+        }
+        _ => None,
+    }
 }

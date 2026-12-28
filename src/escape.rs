@@ -52,14 +52,25 @@ fn unescape_unicode(chars: &mut Peekable<Chars>) -> Option<char> {
     }
 }
 
+/// Removes a line continuation that has nothing after it.
+pub(crate) fn trim_trailing_continuation(source: &str) -> &str {
+    let trimmed = source.trim_end_matches(is_skipped);
+    let backslashes = trimmed.len() - trimmed.trim_end_matches('\\').len();
+    if trimmed.len() < source.len() && backslashes % 2 == 1 {
+        &trimmed[..trimmed.len() - 1]
+    } else {
+        source
+    }
+}
+
 /// Whitespace that is skipped after a line continuation.
-fn is_skipped(ch: char) -> bool {
+pub(crate) fn is_skipped(ch: char) -> bool {
     ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r'
 }
 
 #[cfg(test)]
 mod tests {
-    use super::unescape;
+    use super::{trim_trailing_continuation, unescape};
 
     #[test]
     fn test_unescape() {
@@ -86,5 +97,14 @@ mod tests {
         ] {
             assert_eq!(unescape(source), None, "{}", source);
         }
+    }
+
+    #[test]
+    fn test_trim_trailing_continuation() {
+        assert_eq!(trim_trailing_continuation("a \\\n  "), "a ");
+        assert_eq!(trim_trailing_continuation("a\\\\\n  "), "a\\\\\n  ");
+        assert_eq!(trim_trailing_continuation("a\\\n b "), "a\\\n b ");
+        assert_eq!(trim_trailing_continuation("a "), "a ");
+        assert_eq!(trim_trailing_continuation("a\\\\"), "a\\\\");
     }
 }

@@ -1,9 +1,7 @@
-use crate::error::Result;
-use crate::segment::{self, Segment};
+use crate::error::{Error, Result};
+use crate::segment::{self, Content, Segment};
 use proc_macro::{Delimiter, Group, Spacing, Span, TokenStream, TokenTree};
 use std::iter;
-use std::mem;
-use std::str::FromStr;
 
 pub fn expand_attr(
     attr: TokenStream,
@@ -110,34 +108,44 @@ fn do_paste_name_value_attr(attr: TokenStream, span: Span, leading: usize) -> Re
 
     for segment in &mut segments {
         if let Segment::String(string) = segment {
-            if let Some(open_quote) = string.value.find('"') {
-                if open_quote == 0 {
-                    string.value.truncate(string.value.len() - 1);
-                    string.value.remove(0);
-                } else {
-                    let begin = open_quote + 1;
-                    let end = string.value.rfind('"').unwrap();
-                    let raw_string = mem::replace(&mut string.value, String::new());
-                    for ch in raw_string[begin..end].chars() {
-                        string.value.extend(ch.escape_default());
-                    }
-                }
-            }
+            string.value = match string_content(&string.value) {
+                Some(content) => content,
+                None => return Err(Error::new(string.span, "unsupported literal")),
+            };
         }
     }
 
-    let mut lit = segment::paste(&segments)?;
-    lit.insert(0, '"');
-    lit.push('"');
-
-    let mut lit = TokenStream::from_str(&lit)
-        .unwrap()
-        .into_iter()
-        .next()
-        .unwrap();
+    let pasted = segment::paste(&segments, Content::StringLiteral)?;
+    let mut lit = match crate::parse_literal(&format!("\"{}\"", pasted)) {
+        Some(lit) => TokenTree::Literal(lit),
+        None => return Err(Error::new(span, "invalid string literal")),
+    };
     lit.set_span(span);
     expanded.extend(iter::once(lit));
     Ok(expanded)
+}
+
+// Text that a token contributes in between the quotes of the pasted (non-raw)
+// string literal, or None if that kind of literal is not supported.
+fn string_content(token: &str) -> Option<String> {
+    let open_quote = match token.find('"') {
+        Some(open_quote) => open_quote,
+        // Identifier, number, or bool.
+        None => return Some(token.to_owned()),
+    };
+
+    // In both cases, if the closing delimiter is not at the very end then the
+    // literal has a suffix.
+    let content = &token[open_quote + 1..];
+    if open_quote == 0 {
+        let content = content.strip_suffix('"')?;
+        Some(content.to_owned())
+    } else {
+        // This rejects C string literals.
+        let hashes = token[..open_quote].strip_prefix('r')?;
+        let content = content.strip_suffix(hashes)?.strip_suffix('"')?;
+        Some(content.escape_default().to_string())
+    }
 }
 
 fn is_stringlike(token: &TokenTree) -> bool {

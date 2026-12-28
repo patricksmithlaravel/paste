@@ -156,7 +156,7 @@ mod segment;
 
 use crate::attr::expand_attr;
 use crate::error::{Error, Result};
-use crate::segment::Segment;
+use crate::segment::{Content, Segment};
 use proc_macro::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
 use std::char;
 use std::iter;
@@ -226,7 +226,7 @@ fn expand(
                 let span = group.span();
                 if delimiter == Delimiter::Bracket && is_paste_operation(&content) {
                     let segments = parse_bracket_as_segments(content, span)?;
-                    let pasted = segment::paste(&segments)?;
+                    let pasted = segment::paste(&segments, Content::Ident)?;
                     let tokens = pasted_to_tokens(pasted, span)?;
                     expanded.extend(tokens);
                     *contains_paste = true;
