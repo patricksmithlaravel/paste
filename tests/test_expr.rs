@@ -300,3 +300,22 @@ fn test_numeric_literal() {
     let pasted: f64 = paste!([<1e5>]);
     assert_eq!(pasted.to_string(), "100000");
 }
+
+#[test]
+fn test_lifetime_fragment() {
+    macro_rules! m {
+        ($life:lifetime) => {
+            paste! {
+                fn f<[<$life:lower _suffix>], [<$life:lower>]>(
+                    x: &[<$life:lower _suffix>] str,
+                    y: &[<$life:lower>] str,
+                ) -> (&'a_suffix str, &'a str) {
+                    (x, y)
+                }
+            }
+        };
+    }
+
+    m!('A);
+    assert_eq!(f("x", "y"), ("x", "y"));
+}

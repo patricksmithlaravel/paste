@@ -77,3 +77,11 @@ fn test_stringify() {
 
     let _ = Struct;
 }
+
+#[test]
+fn test_leading_lifetime() {
+    let doc = paste! {
+        get_doc!(#[doc = 'a " is a lifetime"])
+    };
+    assert_eq!(doc, "'a is a lifetime");
+}

@@ -142,13 +142,13 @@ pub(crate) fn paste(segments: &[Segment]) -> Result<String> {
     let mut evaluated = Vec::new();
     let mut is_lifetime = false;
 
-    for segment in segments {
+    for (i, segment) in segments.iter().enumerate() {
         match segment {
             Segment::String(segment) => {
                 evaluated.push(segment.value.clone());
             }
             Segment::Apostrophe(span) => {
-                if is_lifetime {
+                if i > 0 {
                     return Err(Error::new(*span, "unexpected lifetime"));
                 }
                 is_lifetime = true;

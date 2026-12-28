@@ -1,0 +1,23 @@
+error: unexpected lifetime
+ --> tests/ui/misplaced-lifetime.rs:4:14
+  |
+4 |     fn f<[<x '_y>]>() {}
+  |              ^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: unexpected lifetime
+ --> tests/ui/misplaced-lifetime.rs:8:15
+  |
+8 |     fn f<[<'a 'b>]>() {}
+  |               ^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: unexpected lifetime
+  --> tests/ui/misplaced-lifetime.rs:12:19
+   |
+12 |     #[doc = "abc" 'b "def"]
+   |                   ^^
+   |
+   = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
