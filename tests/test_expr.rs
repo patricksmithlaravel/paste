@@ -319,3 +319,12 @@ fn test_lifetime_fragment() {
     m!('A);
     assert_eq!(f("x", "y"), ("x", "y"));
 }
+
+#[test]
+fn test_env_escaped_name() {
+    paste! {
+        struct [<Lib env!("CARGO_PKG_NAM\x45")>];
+
+        let _ = Libpaste;
+    }
+}

@@ -1,5 +1,7 @@
 use crate::error::{Error, Result};
+use crate::escape;
 use proc_macro::{token_stream, Delimiter, Ident, Span, TokenTree};
+use std::env::VarError;
 use std::iter::Peekable;
 
 pub(crate) enum Segment {
@@ -69,18 +71,16 @@ pub(crate) fn parse(tokens: &mut Peekable<token_stream::IntoIter>) -> Result<Vec
                         }
                     };
                     let lit_string = lit.to_string();
-                    if lit_string.starts_with('"')
-                        && lit_string.ends_with('"')
-                        && lit_string.len() >= 2
-                    {
-                        // TODO: maybe handle escape sequences in the string if
-                        // someone has a use case.
-                        segments.push(Segment::Env(LitStr {
-                            value: lit_string[1..lit_string.len() - 1].to_owned(),
+                    let name = lit_string
+                        .strip_prefix('"')
+                        .and_then(|rest| rest.strip_suffix('"'))
+                        .and_then(escape::unescape);
+                    match name {
+                        Some(name) => segments.push(Segment::Env(LitStr {
+                            value: name,
                             span: lit.span(),
-                        }));
-                    } else {
-                        return Err(Error::new(lit.span(), "expected string literal"));
+                        })),
+                        None => return Err(Error::new(lit.span(), "expected string literal")),
                     }
                     if let Some(unexpected) = inner.next() {
                         return Err(Error::new(
@@ -156,10 +156,16 @@ pub(crate) fn paste(segments: &[Segment]) -> Result<String> {
             Segment::Env(var) => {
                 let resolved = match std::env::var(&var.value) {
                     Ok(resolved) => resolved,
-                    Err(_) => {
+                    Err(VarError::NotPresent) => {
                         return Err(Error::new(
                             var.span,
                             &format!("no such env var: {:?}", var.value),
+                        ));
+                    }
+                    Err(VarError::NotUnicode(_)) => {
+                        return Err(Error::new(
+                            var.span,
+                            &format!("env var is not valid unicode: {:?}", var.value),
                         ));
                     }
                 };

@@ -151,6 +151,7 @@ extern crate proc_macro;
 
 mod attr;
 mod error;
+mod escape;
 mod segment;
 
 use crate::attr::expand_attr;
