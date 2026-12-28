@@ -378,36 +378,49 @@ fn parse_bracket_as_segments(input: TokenStream, scope: Span) -> Result<Vec<Segm
 
     for segment in &mut segments {
         if let Segment::String(string) = segment {
-            if string.value.starts_with("'\\u{") {
-                let hex = &string.value[4..string.value.len() - 2];
-                if let Ok(unsigned) = u32::from_str_radix(hex, 16) {
-                    if let Some(ch) = char::from_u32(unsigned) {
-                        string.value.clear();
-                        string.value.push(ch);
-                        continue;
-                    }
-                }
-            }
-            if string.value.contains(&['#', '\\', '.', '+'][..])
-                || string.value.starts_with("b'")
-                || string.value.starts_with("b\"")
-                || string.value.starts_with("br\"")
-            {
-                return Err(Error::new(string.span, "unsupported literal"));
-            }
-            let mut range = 0..string.value.len();
-            if string.value.starts_with("r\"") {
-                range.start += 2;
-                range.end -= 1;
-            } else if string.value.starts_with(&['"', '\''][..]) {
-                range.start += 1;
-                range.end -= 1;
-            }
-            string.value = string.value[range].replace('-', "_");
+            string.value = match segment_text(&string.value) {
+                Some(text) => text,
+                None => return Err(Error::new(string.span, "unsupported literal")),
+            };
         }
     }
 
     Ok(segments)
+}
+
+// Text that an identifier or literal inside of `[<...>]` contributes to the
+// pasted identifier, or None if that kind of literal is not supported.
+fn segment_text(token: &str) -> Option<String> {
+    if let Some(ch) = parse_unicode_escape(token) {
+        return Some(ch.to_string());
+    }
+
+    if token.contains(&['#', '\\', '.', '+'][..]) {
+        return None;
+    }
+
+    // If the closing quote is not at the very end, the literal has a suffix.
+    let quoted = if let Some(rest) = token.strip_prefix('\'') {
+        rest.strip_suffix('\'')?
+    } else if let Some(rest) = token.strip_prefix('"') {
+        rest.strip_suffix('"')?
+    } else if let Some(rest) = token.strip_prefix("r\"") {
+        rest.strip_suffix('"')?
+    } else if token.contains(&['\'', '"', '-'][..]) {
+        // Either a byte or C string literal, or a number like `1e-5` which
+        // would turn into a different number if `-` was replaced by `_`.
+        return None;
+    } else {
+        return Some(token.to_owned());
+    };
+
+    Some(quoted.replace('-', "_"))
+}
+
+// Parses a character literal of the form '\u{...}'.
+fn parse_unicode_escape(token: &str) -> Option<char> {
+    let hex = token.strip_prefix("'\\u{")?.strip_suffix("}'")?;
+    char::from_u32(u32::from_str_radix(hex, 16).ok()?)
 }
 
 fn parse_literal(repr: &str) -> Option<Literal> {

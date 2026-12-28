@@ -1,0 +1,15 @@
+error: unsupported literal
+ --> tests/ui/numeric-literal-dash.rs:4:22
+  |
+4 |     const A: f64 = [<1e-5>];
+  |                      ^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: unsupported literal
+ --> tests/ui/numeric-literal-dash.rs:8:12
+  |
+8 |     fn [<x 1e-5>]() {}
+  |            ^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

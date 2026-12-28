@@ -283,3 +283,20 @@ fn test_top_level_none_delimiter() {
 
     clone!(&A).consume_self();
 }
+
+#[test]
+fn test_literal_dash() {
+    paste! {
+        let [<x "a-b">] = 1;
+        let [<y '-' r"z">] = 2;
+        assert_eq!(xa_b + y_z, 3);
+    }
+}
+
+#[test]
+fn test_numeric_literal() {
+    assert_eq!(paste!([<1 0 _u8>]), 10u8);
+    assert_eq!(paste!([<0xf F>]), 255);
+    let pasted: f64 = paste!([<1e5>]);
+    assert_eq!(pasted.to_string(), "100000");
+}
