@@ -22,7 +22,7 @@ including using pasted identifiers to define new items.
 paste = "1.0"
 ```
 
-This approach works with any Rust compiler 1.31+.
+This approach works with any Rust compiler 1.54+.
 
 <br>
 
