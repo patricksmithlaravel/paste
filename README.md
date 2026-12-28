@@ -143,6 +143,48 @@ method_new!(Paste);  // expands to #[doc = "Create a new `Paste` object"]
 
 <br>
 
+## Known limitations
+
+- **Expression fragments lose their grouping.** When `paste!` pastes something,
+  rustc ignores the invisible grouping around `$e:expr` fragments of a
+  surrounding macro\_rules macro. With `$e` being `1 + 1`, the expression
+  `2 * $e` inside of `paste!` evaluates to 3. This is a limitation of procedural
+  macros in rustc ([dtolnay/paste#94]). Workaround: write `($e)` in the macro
+  body.
+
+- **Environment variables are not tracked.** In `[<Lib env!("NAME")>]`, Cargo
+  does not know about the use of the variable, so changing it does not cause a
+  rebuild. Workaround: print `cargo:rerun-if-env-changed=NAME` in the build
+  script of your crate.
+
+- **Raw identifiers lose their `r#`.** `[<r#type>]` becomes the keyword `type`,
+  as does `[<ty pe>]` ([dtolnay/paste#74]). Workaround: add a segment so that
+  the result is not a keyword, for example `[<r#type _>]`.
+
+- **Case conversion is simple.** `:snake` inserts an underscore in front of every
+  uppercase letter, so `HTTPServer:snake` becomes `h_t_t_p_server`. `:camel`
+  results in PascalCase, and drops leading, trailing, and repeated underscores.
+  Workaround: write the name as `HttpServer`, or pass the converted name to your
+  macro as a separate argument.
+
+- **A modifier applies to the preceding segment only.** `[<foo Bar:upper>]`
+  becomes `fooBAR`. Workaround: repeat the modifier after each segment.
+
+- **Pasting of attribute values is not limited to `doc`.** Anything of the form
+  `#[name = "a" "b"]` or `#[name(key = "a" ident)]` is concatenated into a
+  single string literal if there is more than one token, all of them being
+  identifiers, string literals, numbers, lifetimes, or modifiers. Workaround:
+  apply an attribute which needs the separate tokens outside of `paste!`.
+
+- **Dashes become underscores.** In string and character literals and in the
+  value of `env!`, inside of `[<`...`>]`, any `-` is replaced by `_`. A numeric
+  literal containing `-`, like `1e-5`, is an error.
+
+[dtolnay/paste#74]: https://github.com/dtolnay/paste/issues/74
+[dtolnay/paste#94]: https://github.com/dtolnay/paste/issues/94
+
+<br>
+
 #### License
 
 <sup>
