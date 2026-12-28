@@ -328,3 +328,33 @@ fn test_env_escaped_name() {
         let _ = Libpaste;
     }
 }
+
+// https://github.com/dtolnay/paste/issues/94
+//
+// This pins a known limitation, see the documentation. rustc ignores the
+// None-delimited group around `$e` in the output of a procedural macro. If this
+// test fails because the result is 4, rustc was fixed: update the test and
+// remove the entry from "Known limitations".
+#[test]
+fn test_expr_fragment_loses_grouping() {
+    macro_rules! double {
+        ($name:ident, $e:expr) => {
+            paste! {{
+                let [<$name _doubled>] = 2 * $e;
+                [<$name _doubled>]
+            }}
+        };
+    }
+
+    macro_rules! double_parenthesized {
+        ($name:ident, $e:expr) => {
+            paste! {{
+                let [<$name _doubled>] = 2 * ($e);
+                [<$name _doubled>]
+            }}
+        };
+    }
+
+    assert_eq!(double!(x, 1 + 1), 3);
+    assert_eq!(double_parenthesized!(x, 1 + 1), 4);
+}
