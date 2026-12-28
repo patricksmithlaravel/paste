@@ -3,3 +3,5 @@ error: unexpected punct
   |
 4 |     fn [<a + b>]() {}
   |            ^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

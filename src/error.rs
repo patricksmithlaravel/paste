@@ -23,23 +23,36 @@ impl Error {
     }
 
     pub fn to_compile_error(&self) -> TokenStream {
-        // compile_error! { $msg }
+        // In the 2015 edition `::core` would only be looked up in the root of the
+        // caller's crate. The edition comes from the span, so use spans that
+        // have the edition of this crate.
+        let begin = Span::call_site().located_at(self.begin);
+        let end = Span::call_site().located_at(self.end);
+
+        let punct = |ch, spacing| {
+            let mut punct = Punct::new(ch, spacing);
+            punct.set_span(begin);
+            TokenTree::Punct(punct)
+        };
+
+        // ::core::compile_error! { $msg }
         TokenStream::from_iter(vec![
-            TokenTree::Ident(Ident::new("compile_error", self.begin)),
-            TokenTree::Punct({
-                let mut punct = Punct::new('!', Spacing::Alone);
-                punct.set_span(self.begin);
-                punct
-            }),
+            punct(':', Spacing::Joint),
+            punct(':', Spacing::Alone),
+            TokenTree::Ident(Ident::new("core", begin)),
+            punct(':', Spacing::Joint),
+            punct(':', Spacing::Alone),
+            TokenTree::Ident(Ident::new("compile_error", begin)),
+            punct('!', Spacing::Alone),
             TokenTree::Group({
                 let mut group = Group::new(Delimiter::Brace, {
                     TokenStream::from_iter(vec![TokenTree::Literal({
                         let mut string = Literal::string(&self.msg);
-                        string.set_span(self.end);
+                        string.set_span(end);
                         string
                     })])
                 });
-                group.set_span(self.end);
+                group.set_span(end);
                 group
             }),
         ])

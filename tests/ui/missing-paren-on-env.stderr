@@ -3,3 +3,5 @@ error: expected `(`
   |
 4 |     fn [<env! huh>]() {}
   |               ^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

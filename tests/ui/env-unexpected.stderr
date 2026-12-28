@@ -3,3 +3,5 @@ error: unexpected token in env! macro
   |
 4 |     fn [<env!("VAR" "VAR")>]() {}
   |                     ^^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
