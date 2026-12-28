@@ -1,8 +1,6 @@
-//! [![github]](https://github.com/dtolnay/paste)&ensp;[![crates-io]](https://crates.io/crates/paste)&ensp;[![docs-rs]](https://docs.rs/paste)
+//! [![github]](https://github.com/patricksmithlaravel/paste)
 //!
 //! [github]: https://img.shields.io/badge/github-8da0cb?style=for-the-badge&labelColor=555555&logo=github
-//! [crates-io]: https://img.shields.io/badge/crates.io-fc8d62?style=for-the-badge&labelColor=555555&logo=rust
-//! [docs-rs]: https://img.shields.io/badge/docs.rs-66c2a5?style=for-the-badge&labelColor=555555&logo=docs.rs
 //!
 //! <br>
 //!
@@ -179,7 +177,6 @@
 //! [dtolnay/paste#74]: https://github.com/dtolnay/paste/issues/74
 //! [dtolnay/paste#94]: https://github.com/dtolnay/paste/issues/94
 
-#![doc(html_root_url = "https://docs.rs/paste/1.0.15")]
 #![allow(
     clippy::derive_partial_eq_without_eq,
     clippy::doc_markdown,

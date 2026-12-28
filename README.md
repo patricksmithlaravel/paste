@@ -1,12 +1,14 @@
 Macros for all your token pasting needs
 =======================================
 
-[<img alt="github" src="https://img.shields.io/badge/github-dtolnay/paste-8da0cb?style=for-the-badge&labelColor=555555&logo=github" height="20">](https://github.com/dtolnay/paste)
-[<img alt="crates.io" src="https://img.shields.io/crates/v/paste.svg?style=for-the-badge&color=fc8d62&logo=rust" height="20">](https://crates.io/crates/paste)
-[<img alt="docs.rs" src="https://img.shields.io/badge/docs.rs-paste-66c2a5?style=for-the-badge&labelColor=555555&logo=docs.rs" height="20">](https://docs.rs/paste)
-[<img alt="build status" src="https://img.shields.io/github/actions/workflow/status/dtolnay/paste/ci.yml?branch=master&style=for-the-badge" height="20">](https://github.com/dtolnay/paste/actions?query=branch%3Amaster)
+[<img alt="github" src="https://img.shields.io/badge/github-patricksmithlaravel/paste-8da0cb?style=for-the-badge&labelColor=555555&logo=github" height="20">](https://github.com/patricksmithlaravel/paste)
+[<img alt="build status" src="https://img.shields.io/github/actions/workflow/status/patricksmithlaravel/paste/ci.yml?branch=master&style=for-the-badge" height="20">](https://github.com/patricksmithlaravel/paste/actions?query=branch%3Amaster)
 
-_(This project is no longer maintained.)_
+This is a maintained fork of [dtolnay/paste], which is archived. It receives bug
+fixes only, listed in [CHANGELOG.md](CHANGELOG.md). It is not published on
+crates.io.
+
+[dtolnay/paste]: https://github.com/dtolnay/paste
 
 The nightly-only [`concat_idents!`] macro in the Rust standard library is
 notoriously underpowered in that its concatenated identifiers can only refer to
@@ -20,7 +22,17 @@ including using pasted identifiers to define new items.
 ```toml
 [dependencies]
 paste = "1.0"
+
+[patch.crates-io]
+paste = { git = "https://github.com/patricksmithlaravel/paste", rev = "..." }
 ```
+
+Set `rev` to the full hash of a commit of this repository. The patch belongs in
+the Cargo.toml of the workspace root, and also applies to dependencies which use
+`paste`. Tools based on the RustSec advisory database may continue to report
+[RUSTSEC-2024-0436], because it is about the name `paste` on crates.io.
+
+[RUSTSEC-2024-0436]: https://rustsec.org/advisories/RUSTSEC-2024-0436.html
 
 This approach works with any Rust compiler 1.54+.
 
