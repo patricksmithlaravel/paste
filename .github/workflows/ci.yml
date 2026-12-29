@@ -30,7 +30,23 @@ jobs:
       - name: Enable type layout randomization
         run: echo "RUSTFLAGS=${RUSTFLAGS} -Zrandomize-layout" >> "$GITHUB_ENV"
         if: matrix.rust == 'nightly'
-      - run: cargo test
+      # The UI tests need a nightly compiler, but only pass on the one that their
+      # expected output is from. See the job "UI tests".
+      - run: cargo test -- --exact --skip ui
+
+  ui:
+    name: UI tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The compiler that wrote tests/ui/**/*.stderr. Pinned, because the wording
+      # and layout of diagnostics change between nightlies. tests/compiletest.rs
+      # explains how to move to a newer one.
+      RUSTUP_TOOLCHAIN: nightly-2026-08-30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - run: cargo test --test compiletest
 
   msrv:
     name: Rust 1.54.0
