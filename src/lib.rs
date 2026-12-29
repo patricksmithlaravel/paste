@@ -1,8 +1,6 @@
-//! [![github]](https://github.com/dtolnay/paste)&ensp;[![crates-io]](https://crates.io/crates/paste)&ensp;[![docs-rs]](https://docs.rs/paste)
+//! [![github]](https://github.com/patricksmithlaravel/paste)
 //!
 //! [github]: https://img.shields.io/badge/github-8da0cb?style=for-the-badge&labelColor=555555&logo=github
-//! [crates-io]: https://img.shields.io/badge/crates.io-fc8d62?style=for-the-badge&labelColor=555555&logo=rust
-//! [docs-rs]: https://img.shields.io/badge/docs.rs-66c2a5?style=for-the-badge&labelColor=555555&logo=docs.rs
 //!
 //! <br>
 //!
@@ -15,7 +13,7 @@
 //! This crate provides a flexible way to paste together identifiers in a macro,
 //! including using pasted identifiers to define new items.
 //!
-//! This approach works with any Rust compiler 1.31+.
+//! This approach works with any Rust compiler 1.54+.
 //!
 //! <br>
 //!
@@ -136,8 +134,49 @@
 //!
 //! method_new!(Paste);  // expands to #[doc = "Create a new `Paste` object"]
 //! ```
+//!
+//! <br>
+//!
+//! # Known limitations
+//!
+//! - **Expression fragments lose their grouping.** When `paste!` pastes something,
+//!   rustc ignores the invisible grouping around `$e:expr` fragments of a
+//!   surrounding macro\_rules macro. With `$e` being `1 + 1`, the expression
+//!   `2 * $e` inside of `paste!` evaluates to 3. This is a limitation of procedural
+//!   macros in rustc ([dtolnay/paste#94]). Workaround: write `($e)` in the macro
+//!   body.
+//!
+//! - **Environment variables are not tracked.** In `[<Lib env!("NAME")>]`, Cargo
+//!   does not know about the use of the variable, so changing it does not cause a
+//!   rebuild. Workaround: print `cargo:rerun-if-env-changed=NAME` in the build
+//!   script of your crate.
+//!
+//! - **Raw identifiers lose their `r#`.** `[<r#type>]` becomes the keyword `type`,
+//!   as does `[<ty pe>]` ([dtolnay/paste#74]). Workaround: add a segment so that
+//!   the result is not a keyword, for example `[<r#type _>]`.
+//!
+//! - **Case conversion is simple.** `:snake` inserts an underscore in front of every
+//!   uppercase letter, so `HTTPServer:snake` becomes `h_t_t_p_server`. `:camel`
+//!   results in PascalCase, and drops leading, trailing, and repeated underscores.
+//!   Workaround: write the name as `HttpServer`, or pass the converted name to your
+//!   macro as a separate argument.
+//!
+//! - **A modifier applies to the preceding segment only.** `[<foo Bar:upper>]`
+//!   becomes `fooBAR`. Workaround: repeat the modifier after each segment.
+//!
+//! - **Pasting of attribute values is not limited to `doc`.** Anything of the form
+//!   `#[name = "a" "b"]` or `#[name(key = "a" ident)]` is concatenated into a
+//!   single string literal if there is more than one token, all of them being
+//!   identifiers, string literals, numbers, lifetimes, or modifiers. Workaround:
+//!   apply an attribute which needs the separate tokens outside of `paste!`.
+//!
+//! - **Dashes become underscores.** In string and character literals and in the
+//!   value of `env!`, inside of `[<`...`>]`, any `-` is replaced by `_`. A numeric
+//!   literal containing `-`, like `1e-5`, is an error.
+//!
+//! [dtolnay/paste#74]: https://github.com/dtolnay/paste/issues/74
+//! [dtolnay/paste#94]: https://github.com/dtolnay/paste/issues/94
 
-#![doc(html_root_url = "https://docs.rs/paste/1.0.15")]
 #![allow(
     clippy::derive_partial_eq_without_eq,
     clippy::doc_markdown,
@@ -151,15 +190,17 @@ extern crate proc_macro;
 
 mod attr;
 mod error;
+mod escape;
 mod segment;
 
 use crate::attr::expand_attr;
 use crate::error::{Error, Result};
-use crate::segment::Segment;
-use proc_macro::{Delimiter, Group, Ident, Punct, Spacing, Span, TokenStream, TokenTree};
+use crate::segment::{Content, Segment};
+use proc_macro::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
 use std::char;
 use std::iter;
 use std::panic;
+use std::str::FromStr;
 
 #[proc_macro]
 pub fn paste(input: TokenStream) -> TokenStream {
@@ -224,7 +265,7 @@ fn expand(
                 let span = group.span();
                 if delimiter == Delimiter::Bracket && is_paste_operation(&content) {
                     let segments = parse_bracket_as_segments(content, span)?;
-                    let pasted = segment::paste(&segments)?;
+                    let pasted = segment::paste(&segments, Content::Ident)?;
                     let tokens = pasted_to_tokens(pasted, span)?;
                     expanded.extend(tokens);
                     *contains_paste = true;
@@ -377,59 +418,74 @@ fn parse_bracket_as_segments(input: TokenStream, scope: Span) -> Result<Vec<Segm
 
     for segment in &mut segments {
         if let Segment::String(string) = segment {
-            if string.value.starts_with("'\\u{") {
-                let hex = &string.value[4..string.value.len() - 2];
-                if let Ok(unsigned) = u32::from_str_radix(hex, 16) {
-                    if let Some(ch) = char::from_u32(unsigned) {
-                        string.value.clear();
-                        string.value.push(ch);
-                        continue;
-                    }
-                }
-            }
-            if string.value.contains(&['#', '\\', '.', '+'][..])
-                || string.value.starts_with("b'")
-                || string.value.starts_with("b\"")
-                || string.value.starts_with("br\"")
-            {
-                return Err(Error::new(string.span, "unsupported literal"));
-            }
-            let mut range = 0..string.value.len();
-            if string.value.starts_with("r\"") {
-                range.start += 2;
-                range.end -= 1;
-            } else if string.value.starts_with(&['"', '\''][..]) {
-                range.start += 1;
-                range.end -= 1;
-            }
-            string.value = string.value[range].replace('-', "_");
+            string.value = match segment_text(&string.value) {
+                Some(text) => text,
+                None => return Err(Error::new(string.span, "unsupported literal")),
+            };
         }
     }
 
     Ok(segments)
 }
 
+// Text that an identifier or literal inside of `[<...>]` contributes to the
+// pasted identifier, or None if that kind of literal is not supported.
+fn segment_text(token: &str) -> Option<String> {
+    if let Some(ch) = parse_unicode_escape(token) {
+        return Some(ch.to_string());
+    }
+
+    if token.contains(&['#', '\\', '.', '+'][..]) {
+        return None;
+    }
+
+    // If the closing quote is not at the very end, the literal has a suffix.
+    let quoted = if let Some(rest) = token.strip_prefix('\'') {
+        rest.strip_suffix('\'')?
+    } else if let Some(rest) = token.strip_prefix('"') {
+        rest.strip_suffix('"')?
+    } else if let Some(rest) = token.strip_prefix("r\"") {
+        rest.strip_suffix('"')?
+    } else if token.contains(&['\'', '"', '-'][..]) {
+        // Either a byte or C string literal, or a number like `1e-5` which
+        // would turn into a different number if `-` was replaced by `_`.
+        return None;
+    } else {
+        return Some(token.to_owned());
+    };
+
+    Some(quoted.replace('-', "_"))
+}
+
+// Parses a character literal of the form '\u{...}'.
+fn parse_unicode_escape(token: &str) -> Option<char> {
+    let hex = token.strip_prefix("'\\u{")?.strip_suffix("}'")?;
+    char::from_u32(u32::from_str_radix(hex, 16).ok()?)
+}
+
+fn parse_literal(repr: &str) -> Option<Literal> {
+    match panic::catch_unwind(|| Literal::from_str(repr)) {
+        Ok(Ok(literal)) => Some(literal),
+        Ok(Err(_)) | Err(_) => None,
+    }
+}
+
 fn pasted_to_tokens(mut pasted: String, span: Span) -> Result<TokenStream> {
     let mut tokens = TokenStream::new();
 
-    #[cfg(not(no_literal_fromstr))]
-    {
-        use proc_macro::{LexError, Literal};
-        use std::str::FromStr;
-
-        if pasted.starts_with(|ch: char| ch.is_ascii_digit()) {
-            let literal = match panic::catch_unwind(|| Literal::from_str(&pasted)) {
-                Ok(Ok(literal)) => TokenTree::Literal(literal),
-                Ok(Err(LexError { .. })) | Err(_) => {
-                    return Err(Error::new(
-                        span,
-                        &format!("`{:?}` is not a valid literal", pasted),
-                    ));
-                }
-            };
-            tokens.extend(iter::once(literal));
-            return Ok(tokens);
-        }
+    if pasted.starts_with(|ch: char| ch.is_ascii_digit()) {
+        let mut literal = match parse_literal(&pasted) {
+            Some(literal) => TokenTree::Literal(literal),
+            None => {
+                return Err(Error::new(
+                    span,
+                    &format!("`{:?}` is not a valid literal", pasted),
+                ));
+            }
+        };
+        literal.set_span(span);
+        tokens.extend(iter::once(literal));
+        return Ok(tokens);
     }
 
     if pasted.starts_with('\'') {

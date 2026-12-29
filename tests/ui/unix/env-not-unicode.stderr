@@ -1,0 +1,7 @@
+error: env var is not valid unicode: "PASTE_NOT_UNICODE"
+ --> tests/ui/unix/env-not-unicode.rs:4:17
+  |
+4 |     fn [<a env!("PASTE_NOT_UNICODE") b>]() {}
+  |                 ^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

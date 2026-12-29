@@ -1,0 +1,15 @@
+error: unsupported literal
+ --> tests/ui/c-string-literal.rs:6:23
+  |
+6 |         #[doc = "abc" C_STRING]
+  |                       ^^^^^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: unsupported literal
+  --> tests/ui/c-string-literal.rs:13:16
+   |
+13 |         fn [<x C_STRING z>]() {}
+   |                ^^^^^^^^
+   |
+   = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

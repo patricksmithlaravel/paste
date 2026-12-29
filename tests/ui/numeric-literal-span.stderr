@@ -1,0 +1,7 @@
+error[E0308]: mismatched types
+ --> tests/ui/numeric-literal-span.rs:4:14
+  |
+3 | fn f() -> &'static str {
+  |           ------------ expected `&'static str` because of return type
+4 |     paste! { [<1 2>] }
+  |              ^^^^^^^ expected `&str`, found integer

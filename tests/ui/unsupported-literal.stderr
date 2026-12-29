@@ -3,21 +3,29 @@ error: unsupported literal
   |
 4 |     fn [<x 1e+100 z>]() {}
   |            ^^^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: unsupported literal
   --> tests/ui/unsupported-literal.rs:10:12
    |
 10 |     fn [<x b'y' z>]() {}
    |            ^^^^
+   |
+   = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: unsupported literal
   --> tests/ui/unsupported-literal.rs:14:12
    |
 14 |     fn [<x b"y" z>]() {}
    |            ^^^^
+   |
+   = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: unsupported literal
   --> tests/ui/unsupported-literal.rs:18:12
    |
 18 |     fn [<x br"y" z>]() {}
    |            ^^^^^
+   |
+   = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

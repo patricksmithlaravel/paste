@@ -3,3 +3,5 @@ error: expected identifier after `:`
   |
 4 |     fn [<name:0>]() {}
   |               ^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

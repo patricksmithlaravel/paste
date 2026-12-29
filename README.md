@@ -1,12 +1,14 @@
 Macros for all your token pasting needs
 =======================================
 
-[<img alt="github" src="https://img.shields.io/badge/github-dtolnay/paste-8da0cb?style=for-the-badge&labelColor=555555&logo=github" height="20">](https://github.com/dtolnay/paste)
-[<img alt="crates.io" src="https://img.shields.io/crates/v/paste.svg?style=for-the-badge&color=fc8d62&logo=rust" height="20">](https://crates.io/crates/paste)
-[<img alt="docs.rs" src="https://img.shields.io/badge/docs.rs-paste-66c2a5?style=for-the-badge&labelColor=555555&logo=docs.rs" height="20">](https://docs.rs/paste)
-[<img alt="build status" src="https://img.shields.io/github/actions/workflow/status/dtolnay/paste/ci.yml?branch=master&style=for-the-badge" height="20">](https://github.com/dtolnay/paste/actions?query=branch%3Amaster)
+[<img alt="github" src="https://img.shields.io/badge/github-patricksmithlaravel/paste-8da0cb?style=for-the-badge&labelColor=555555&logo=github" height="20">](https://github.com/patricksmithlaravel/paste)
+[<img alt="build status" src="https://img.shields.io/github/actions/workflow/status/patricksmithlaravel/paste/ci.yml?branch=master&style=for-the-badge" height="20">](https://github.com/patricksmithlaravel/paste/actions?query=branch%3Amaster)
 
-_(This project is no longer maintained.)_
+This is a maintained fork of [dtolnay/paste], which is archived. It receives bug
+fixes only, listed in [CHANGELOG.md](CHANGELOG.md). It is not published on
+crates.io.
+
+[dtolnay/paste]: https://github.com/dtolnay/paste
 
 The nightly-only [`concat_idents!`] macro in the Rust standard library is
 notoriously underpowered in that its concatenated identifiers can only refer to
@@ -20,9 +22,25 @@ including using pasted identifiers to define new items.
 ```toml
 [dependencies]
 paste = "1.0"
+
+[patch.crates-io]
+paste = { git = "https://github.com/patricksmithlaravel/paste", rev = "<commit>" }
 ```
 
-This approach works with any Rust compiler 1.31+.
+Replace `<commit>` by the full hash of the commit that a release tag of this
+repository points to. For the tag `1.0.16`, this command prints it:
+
+```console
+git ls-remote https://github.com/patricksmithlaravel/paste 'refs/tags/1.0.16^{}'
+```
+
+The patch belongs in the Cargo.toml of the workspace root, and also applies to dependencies which use
+`paste`. Tools based on the RustSec advisory database may continue to report
+[RUSTSEC-2024-0436], because it is about the name `paste` on crates.io.
+
+[RUSTSEC-2024-0436]: https://rustsec.org/advisories/RUSTSEC-2024-0436.html
+
+This approach works with any Rust compiler 1.54+.
 
 <br>
 
@@ -140,6 +158,48 @@ pub struct Paste {}
 
 method_new!(Paste);  // expands to #[doc = "Create a new `Paste` object"]
 ```
+
+<br>
+
+## Known limitations
+
+- **Expression fragments lose their grouping.** When `paste!` pastes something,
+  rustc ignores the invisible grouping around `$e:expr` fragments of a
+  surrounding macro\_rules macro. With `$e` being `1 + 1`, the expression
+  `2 * $e` inside of `paste!` evaluates to 3. This is a limitation of procedural
+  macros in rustc ([dtolnay/paste#94]). Workaround: write `($e)` in the macro
+  body.
+
+- **Environment variables are not tracked.** In `[<Lib env!("NAME")>]`, Cargo
+  does not know about the use of the variable, so changing it does not cause a
+  rebuild. Workaround: print `cargo:rerun-if-env-changed=NAME` in the build
+  script of your crate.
+
+- **Raw identifiers lose their `r#`.** `[<r#type>]` becomes the keyword `type`,
+  as does `[<ty pe>]` ([dtolnay/paste#74]). Workaround: add a segment so that
+  the result is not a keyword, for example `[<r#type _>]`.
+
+- **Case conversion is simple.** `:snake` inserts an underscore in front of every
+  uppercase letter, so `HTTPServer:snake` becomes `h_t_t_p_server`. `:camel`
+  results in PascalCase, and drops leading, trailing, and repeated underscores.
+  Workaround: write the name as `HttpServer`, or pass the converted name to your
+  macro as a separate argument.
+
+- **A modifier applies to the preceding segment only.** `[<foo Bar:upper>]`
+  becomes `fooBAR`. Workaround: repeat the modifier after each segment.
+
+- **Pasting of attribute values is not limited to `doc`.** Anything of the form
+  `#[name = "a" "b"]` or `#[name(key = "a" ident)]` is concatenated into a
+  single string literal if there is more than one token, all of them being
+  identifiers, string literals, numbers, lifetimes, or modifiers. Workaround:
+  apply an attribute which needs the separate tokens outside of `paste!`.
+
+- **Dashes become underscores.** In string and character literals and in the
+  value of `env!`, inside of `[<`...`>]`, any `-` is replaced by `_`. A numeric
+  literal containing `-`, like `1e-5`, is an error.
+
+[dtolnay/paste#74]: https://github.com/dtolnay/paste/issues/74
+[dtolnay/paste#94]: https://github.com/dtolnay/paste/issues/94
 
 <br>
 

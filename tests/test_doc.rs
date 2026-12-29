@@ -77,3 +77,57 @@ fn test_stringify() {
 
     let _ = Struct;
 }
+
+#[test]
+fn test_leading_lifetime() {
+    let doc = paste! {
+        get_doc!(#[doc = 'a " is a lifetime"])
+    };
+    assert_eq!(doc, "'a is a lifetime");
+}
+
+#[test]
+fn test_case_with_escapes() {
+    let doc = paste! {
+        get_doc!(#[doc = "line\n\ttab \u{e9}\x41 \"q\" \\n":upper "\n"])
+    };
+    assert_eq!(doc, "LINE\n\tTAB \u{c9}A \"Q\" \\N\n");
+
+    let doc = paste! {
+        get_doc!(#[doc = "a_b\x41":camel "!"])
+    };
+    assert_eq!(doc, "ABA!");
+
+    let doc = paste! {
+        get_doc!(#[doc = "A\x42C\u{44}":snake:upper "!"])
+    };
+    assert_eq!(doc, "A_B_C_D!");
+
+    let doc = paste! {
+        get_doc!(#[doc = r"\N \u{E9}":lower r#" "Q" "#:lower])
+    };
+    assert_eq!(doc, r#"\n \u{e9} "q" "#);
+}
+
+#[test]
+fn test_line_continuation() {
+    let doc = paste! {
+        get_doc!(#[doc = "one \
+                          two\
+                          " " three" " \
+                          four"])
+    };
+    assert_eq!(doc, "one two three four");
+}
+
+// The way in which a string is written stays the same.
+#[test]
+fn test_repr() {
+    let repr = paste! {
+        stringify!(#[doc = "it's \x41 \u{e9} \u{1f600}\n" "\"\\" r#"it's "é""# "é"])
+    };
+    assert_eq!(
+        repr.replace(' ', ""),
+        r#"#[doc="it's\x41\u{e9}\u{1f600}\n\"\\it\'s\"\u{e9}\"é"]"#,
+    );
+}

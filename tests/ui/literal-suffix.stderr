@@ -1,0 +1,23 @@
+error: unsupported literal
+ --> tests/ui/literal-suffix.rs:4:12
+  |
+4 |     fn [<x "a"b>]() {}
+  |            ^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: unsupported literal
+ --> tests/ui/literal-suffix.rs:8:12
+  |
+8 |     fn [<x 'a'é>]() {}
+  |            ^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: unsupported literal
+  --> tests/ui/literal-suffix.rs:12:12
+   |
+12 |     fn [<x '\u{30}'日>]() {}
+   |            ^^^^^^^^^^
+   |
+   = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

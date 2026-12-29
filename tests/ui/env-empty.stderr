@@ -3,3 +3,5 @@ error: expected string literal as argument to env! macro
   |
 4 |     fn [<env!()>]() {}
   |          ^^^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

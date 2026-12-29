@@ -1,4 +1,6 @@
 #![allow(clippy::let_underscore_untyped)]
+// test_paste_cfg uses a feature that does not exist.
+#![allow(unknown_lints, unexpected_cfgs)]
 
 use paste::paste;
 use paste_test_suite::paste_test;

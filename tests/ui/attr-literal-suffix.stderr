@@ -1,0 +1,23 @@
+error: unsupported literal
+ --> tests/ui/attr-literal-suffix.rs:4:13
+  |
+4 |     #[doc = "abc"suffix "def"]
+  |             ^^^^^^^^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: unsupported literal
+ --> tests/ui/attr-literal-suffix.rs:9:13
+  |
+9 |     #[doc = "abc"é "def"]
+  |             ^^^^^^
+  |
+  = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: unsupported literal
+  --> tests/ui/attr-literal-suffix.rs:14:13
+   |
+14 |     #[doc = r#"abc"#suffix "def"]
+   |             ^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the macro `paste` (in Nightly builds, run with -Z macro-backtrace for more info)

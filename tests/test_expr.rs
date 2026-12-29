@@ -216,7 +216,7 @@ mod test_x86_feature_literal {
     #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
     macro_rules! my_is_x86_feature_detected {
         ($feat:literal) => {
-            #[ignore]
+            #[ignore = "requires x86"]
             #[test]
             fn test() {}
         };
@@ -282,4 +282,79 @@ fn test_top_level_none_delimiter() {
     }
 
     clone!(&A).consume_self();
+}
+
+#[test]
+fn test_literal_dash() {
+    paste! {
+        let [<x "a-b">] = 1;
+        let [<y '-' r"z">] = 2;
+        assert_eq!(xa_b + y_z, 3);
+    }
+}
+
+#[test]
+fn test_numeric_literal() {
+    assert_eq!(paste!([<1 0 _u8>]), 10u8);
+    assert_eq!(paste!([<0xf F>]), 255);
+    let pasted: f64 = paste!([<1e5>]);
+    assert_eq!(pasted.to_string(), "100000");
+}
+
+#[test]
+fn test_lifetime_fragment() {
+    macro_rules! m {
+        ($life:lifetime) => {
+            paste! {
+                fn f<[<$life:lower _suffix>], [<$life:lower>]>(
+                    x: &[<$life:lower _suffix>] str,
+                    y: &[<$life:lower>] str,
+                ) -> (&'a_suffix str, &'a str) {
+                    (x, y)
+                }
+            }
+        };
+    }
+
+    m!('A);
+    assert_eq!(f("x", "y"), ("x", "y"));
+}
+
+#[test]
+fn test_env_escaped_name() {
+    paste! {
+        struct [<Lib env!("CARGO_PKG_NAM\x45")>];
+
+        let _ = Libpaste;
+    }
+}
+
+// https://github.com/dtolnay/paste/issues/94
+//
+// This pins a known limitation, see the documentation. rustc ignores the
+// None-delimited group around `$e` in the output of a procedural macro. If this
+// test fails because the result is 4, rustc was fixed: update the test and
+// remove the entry from "Known limitations".
+#[test]
+fn test_expr_fragment_loses_grouping() {
+    macro_rules! double {
+        ($name:ident, $e:expr) => {
+            paste! {{
+                let [<$name _doubled>] = 2 * $e;
+                [<$name _doubled>]
+            }}
+        };
+    }
+
+    macro_rules! double_parenthesized {
+        ($name:ident, $e:expr) => {
+            paste! {{
+                let [<$name _doubled>] = 2 * ($e);
+                [<$name _doubled>]
+            }}
+        };
+    }
+
+    assert_eq!(double!(x, 1 + 1), 3);
+    assert_eq!(double_parenthesized!(x, 1 + 1), 4);
 }
