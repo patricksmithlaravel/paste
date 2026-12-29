@@ -24,11 +24,17 @@ including using pasted identifiers to define new items.
 paste = "1.0"
 
 [patch.crates-io]
-paste = { git = "https://github.com/patricksmithlaravel/paste", rev = "..." }
+paste = { git = "https://github.com/patricksmithlaravel/paste", rev = "<commit>" }
 ```
 
-Set `rev` to the full hash of a commit of this repository. The patch belongs in
-the Cargo.toml of the workspace root, and also applies to dependencies which use
+Replace `<commit>` by the full hash of the commit that a release tag of this
+repository points to. For the tag `1.0.16`, this command prints it:
+
+```console
+git ls-remote https://github.com/patricksmithlaravel/paste 'refs/tags/1.0.16^{}'
+```
+
+The patch belongs in the Cargo.toml of the workspace root, and also applies to dependencies which use
 `paste`. Tools based on the RustSec advisory database may continue to report
 [RUSTSEC-2024-0436], because it is about the name `paste` on crates.io.
 
